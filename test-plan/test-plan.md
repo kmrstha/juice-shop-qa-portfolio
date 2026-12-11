@@ -2,8 +2,8 @@
 
 | Item | Value |
 | --- | --- |
-| Document version | 1.0 |
-| Date | 2026-11-23 |
+| Document version | 1.1 |
+| Date | 2026-12-11 |
 | Author | Kumar Shrestha, QC Engineer |
 | Application under test | OWASP Juice Shop v20.3.0 (local installation) |
 | Requirements baseline | v1.0 (git tag requirements-v1.0), 349 requirements in 30 feature groups |
@@ -169,39 +169,42 @@ Totals: 13 High, 6 Medium, 6 Low.
 | Validation messages | The exact message text and its trigger |
 | End-to-end flow | A full journey across features, for example register, log in, add to basket, check out, then find the order in Order History |
 | Exploratory | Time-boxed free testing around High-risk features |
+
 | Compatibility (quick) | The Edge flows listed in the Scope section |
+In the test case sheet, Test Type uses: Positive, Negative, Boundary, State, Decision table, Edge case, UI and Navigation. Functional checks are recorded as Positive, UI or Navigation, and validation messages as Negative.
 
 ### 3.2 Design techniques
 - Boundary value analysis for limits: password 4/5/40/41 characters, review 160, complaint 4096, quantity 9/10/1000/1001, mobile number 6/7/10/11 digits, basket quantity 5/6
 - Equivalence partitioning: one valid and one invalid class per input, so similar inputs are not repeated
-- Decision table: order total from quantity, delivery option and coupon
-- State transition: 2FA (off, on, off), Deluxe Membership, login and logout
-- Error guessing: during the exploratory sessions
+- Decision table: order total from quantity, delivery option and coupon; combined-fault cases on forms, for example a wrong security answer together with mismatched passwords
+- State transition: button disabled to enabled, 2FA (off, on, off), Deluxe Membership, login and logout, old and new password after a change
+- Error guessing: edge-case tests (spaces, letter case, double clicks, pressing Enter) and the exploratory sessions
 
 ### 3.3 Test case design: one case per behavior
 A test case covers one behavior. Requirements that describe the same behavior are grouped into one case, and the case lists every requirement ID it covers.
 
 Grouping rules:
 - Group requirements with the same trigger and the same kind of result. Example: the "left empty after being selected" messages of one form are one case, with each field's result recorded.
-- Do not group a requirement that fails or is suspected to fail (REQ-REG-12, REQ-REG-18, REQ-REG-07 and similar). Each gets its own case, so the failure is isolated and one bug maps to one case.
+- Do not group a requirement that fails or is suspected to fail (REQ-REG-12, REQ-REG-18, REQ-REG-07, REQ-REG-19, REQ-FPW-19, REQ-CHP-11 and similar). Each gets its own case, so the failure is isolated and one bug maps to one case.
 - Do not group across features.
 - High-priority features are grouped less aggressively than Medium and Low ones.
 - Every requirement must be covered by at least one test case. The traceability matrix will be used to track and demonstrate coverage.
+- When a case covers more than one requirement, each requirement gets its own numbered expected result, and the Notes column records which one failed.
 
-Estimated size: about 200 to 230 test cases for 349 requirements. The exact number is set when the cases are written.
+Estimated size: about 300 test cases for 349 requirements (revised from 200 to 230 after the first four features, when 58 cases covered covered 67 requirements). The estimate is re-checked at each weekly checkpoint.
 
 ### 3.4 Coverage by priority
 | Priority | Coverage |
 | --- | --- |
-| High | Positive, negative and boundary cases; one end-to-end flow where it applies; one exploratory session |
+| High | Positive, negative, boundary, state and edge-case tests; a combined-fault case where several conditions decide the result; one end-to-end flow where it applies; one exploratory session |
 | Medium | Positive cases and the main negative case for each behavior |
 | Low | A short pass over the main behavior |
 
 ### 3.5 Test case format
-Each test case is a row in a spreadsheet with: ID (TC-REG-01), scenario (a one-line title), requirement IDs covered, priority, preconditions, steps, test data, expected result, actual result, status (Pass, Fail, Blocked, Not Tested), bug ID, browser and run date.
+Each test case is a row in a spreadsheet with: ID (TC-REG-01), scenario (a one-line title), Test Type (Positive, Negative, Boundary, State, Decision table, Edge case, UI, Navigation), requirement IDs covered, priority, preconditions, steps, test data, expected result, actual result, status (Pass, Fail, Blocked, Not Tested), bug ID, browser, run date and notes.
 
 ### 3.6 Exploratory testing
-One session of 30 to 45 minutes for each High-priority feature, with a written charter (for example: "Explore the Registration form with unusual inputs to find validation gaps"). Each session records its notes, any new questions, and any behavior the requirements missed. New findings are logged as questions or bugs, and requirements change only through the baseline change log.
+One session of 30 to 45 minutes for each High-priority feature, with a written charter (for example: "Explore the Registration form with unusual inputs to find validation gaps"). Each session records its notes, any new questions, and any behavior the requirements missed. New findings are logged as questions or bugs, and requirements change only through the baseline change log. Requirements that record observed behavior with no confirmed policy (for example REQ-CHP-12) are covered in the exploratory notes and marked "Observation" in the traceability matrix, not as Pass/Fail test cases.
 
 ### 3.7 Automation
 Not part of this plan. Automating 10 to 15 High-priority cases is a separate later project.
@@ -246,8 +249,12 @@ A mismatch between a requirement and the application is logged as a bug in `bug-
 | 2FA account | qa.fa@example.com | 2FA tests only |
 | Erasure account | qa.erasure@example.com | Data Erasure tests only, run last |
 | Deluxe account | qa.deluxe@example.com | Deluxe Membership tests only, because it cannot be undone |
+| Forgot Password account | qa.reset@example.com | Forgot Password: successful password change (REQ-FPW-13 to 15) |
+| Change Password account | qa.change@example.com | Change Password tests only. The password is changed during the run |
 
-Accounts use made-up email addresses. Passwords are not recorded in this repository. Accounts are recreated after each application restart (see 4.6), and their creation dates are kept in the test data log.
+Some cases use emails that are never registered (for example qa.check@example.com and qa.test@example.com) or register extra throwaway emails that are used once (for example qa.main1@example.com).
+
+Accounts use made-up email addresses. The test accounts are throwaway accounts that exist only in the local application. Their passwords appear in the test cases, and no real password is used anywhere in this repository. Accounts are recreated after each application restart (see 4.6), and their creation dates are kept in the test data log.
 
 ### 4.5 Test data
 | Data | Value |
@@ -360,6 +367,7 @@ Estimated completion: around the end of December 2026, or the first days of Janu
 - Checkpoint after week 1: compare the actual time per test case with the assumptions in 6.1, and re-estimate the rest of the schedule.
 - The schedule is reviewed again at the end of week 3, when execution begins.
 - Weeks 5 and 6 overlap the year-end holidays, so they are the weeks most likely to slip.
+- The effort and schedule in this section were calculated for about 215 test cases. The estimate in 3.3 is now about 300, so Section 6 will be recalculated from the time log at the checkpoint.
 
 ## 7. Defect Management
 
@@ -413,4 +421,5 @@ There is no development team in this project, so defects are not fixed or retest
 | Date | Version | Change |
 | --- | --- | --- |
 | 2026-11-23 | 1.0 | First complete version: sections 1 to 10 |
-| 2026-11-24 | 1.0 | Self-review: clarified planned full coverage, progressive test case cretion and traceability; clarified that server-side checks are outside this manual testing project's scope. |
+| 2026-11-24 | 1.0 | Self-review: clarified planned full coverage, progressive test case creation and traceability; clarified that server-side checks are outside this manual testing project's scope. |
+| 2026-12-11 | 1.1 | Added the Test Type and Notes columns (3.1, 3.5). Updated the design techniques, grouping rules and coverage by priority (3.2 to 3.4). Revised the test case estimate to about 300 (3.3). Added the Observation rule for exploratory notes (3.6). Added the qa.reset and qa.change accounts and the password statement (4.4). |
